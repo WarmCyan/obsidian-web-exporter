@@ -4,6 +4,7 @@ import subprocess
 import json
 import sys
 import os
+import datetime
 
 
 def run_command(cmd: str):
@@ -17,6 +18,10 @@ def render_all(template_path: str):
     with open("processed/data.json", 'r') as infile:
         data = json.load(infile)
 
+    needs_own_rss = []
+    
+    all_events = []
+    
     for filename in os.listdir("processed"):
         if not filename.endswith(".md"):
             continue
@@ -34,6 +39,16 @@ def render_all(template_path: str):
         template_file = f"{template_path}/{template_name}.html"
 
         render_file(input_path, output_path, template_file, pandoc_flags)
+        
+        if "changes" in data["metadata"][filename]:
+            needs_own_rss.append(filename)
+
+
+    # sort files by published date for main RSS feed
+    metadata = data["metadata"]
+    sorted_metadata = sorted(metadata, key=lambda x: datetime.strptime(x["published"], format="%Y-%m-%d"))
+    
+    # TODO: need a combination of edited/published
 
 
 def render_file(input_filename: str, output_filepath: str, template_file: str, pandoc_flags: str = None):

@@ -90,6 +90,12 @@ def process(extract_tag: str):
         if "template" not in metadata[filename]:
             metadata[filename]["template"] = "main"
 
+
+        # check for required properties
+        for prop in ["url", "published", "edited"]:
+            if prop not in metadata[filename]:
+                print(f"{filename} is missing '{prop}' property")
+
         # find the url yaml property
         # DONE: eventually get this from yaml lib extracted metadata
         if "url" in metadata[filename]:

@@ -34,3 +34,13 @@ also allow a template: field, which refers to the html file in the template dire
 by default, if unspecified should be "main"
 
 
+https://github.com/svpino/rfeed
+
+expected changes format:
+
+changes:
+* 2026-12-06: This is the title: this is content text
+
+if a title isn't included, simply reuses main note title
+main note title is always pre-pended anyway?
+TODO: add changes check in template/main.html so can add link to rss
