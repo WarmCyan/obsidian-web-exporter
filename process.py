@@ -1,5 +1,7 @@
 #!/usr/bin/env python
 
+import yaml
+import sys
 import re
 import os
 import datetime
@@ -30,12 +32,13 @@ def link_relative_to_self(self_url: str, target_url: str) -> str:
     return "/".join(final_link_parts)
 
 
-def process():
+def process(extract_tag: str):
     file_to_name = {}  # Thing.md: Thing
     name_to_url = {}  # Thing: thing
     file_contents = {}  # Thing.md: ...
     backlinks = {}  # thing: [other-thing, ...] (the actual html links -extension)
     edit_data = {}  # Thing.md: ...
+    metadata = {}  # Thing.md: {}  # (extracted yaml lines)
 
     with open("notes/editdata.dat", 'r') as infile:
         edits = infile.readlines()
@@ -83,11 +86,17 @@ def process():
         # add title property to yaml
         # yaml_lines.append(f"title: {note_name}\n")
         file_contents[filename] = "".join(lines)
+        metadata[filename] = yaml.safe_load("\n".join(yaml_lines))
+        if "template" not in metadata[filename]:
+            metadata[filename]["template"] = "main"
 
         # find the url yaml property
-        for line in yaml_lines:
-            if line.strip().startswith("url:"):
-                name_to_url[note_name] = line[line.index("url:") + 4:].strip()
+        # DONE: eventually get this from yaml lib extracted metadata
+        if "url" in metadata[filename]:
+            name_to_url[note_name] = metadata[filename]["url"]
+        # for line in yaml_lines:
+        #     if line.strip().startswith("url:"):
+        #         name_to_url[note_name] = line[line.index("url:") + 4:].strip()
 
     # find and replace all links
     for filename, contents in file_contents.items():
@@ -140,6 +149,7 @@ def process():
                 lines.insert(1, backlink_lines[i])
 
         # check for a title in yaml
+        # TODO: go back to metadata to grab this
         title_found = False
         for line in lines[1:]:
             if line.startswith("title:"):
@@ -157,12 +167,12 @@ def process():
         lines.insert(1, f"edit_time: {edit_data[filename]}")
 
         try:
-            lines.remove("#public ")
+            lines.remove(f"#{extract_tag} ")
         except:
             pass
         
         try:
-            lines.remove("#public")
+            lines.remove(f"#{extract_tag}")
         except:
             pass
 
@@ -179,9 +189,14 @@ def process():
             "file_to_name": file_to_name,
             "name_to_url": name_to_url,
             "backlinks": backlinks,
+            "metadata": metadata,
         }
         json.dump(data, outfile, indent=4)
 
 
 if __name__ == "__main__":
-    process()
+    workdir = sys.argv[1]
+    os.chdir(workdir)
+    
+    extract_tag = sys.argv[2]
+    process(extract_tag)

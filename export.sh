@@ -1,21 +1,24 @@
 #!/usr/bin/env bash
 
 notes_path="$1"
-export_path="$2"
+extract_tag="$2"
+export_path="$3"
+workdir="$4"
+template_path="$5"
 
-script_path="$(dirname $(realpath $0))"
+# script_path="$(dirname $(realpath $0))"
 
-rm -rf "${script_path}/notes"
-rm -rf "${script_path}/processed"
-rm -rf "${script_path}/output"
+rm -rf "${workdir}/notes"
+rm -rf "${workdir}/processed"
+rm -rf "${workdir}/output"
 
 echo "Extracting public notes..."
-./extract-public.sh "${notes_path}"
+./extract-notes.sh "${notes_path}" "${extract_tag}" "${workdir}"
 echo "Processing..."
-./process.py
+./process.py "${workdir}" "${extract_tag}"
 echo "Rendering..."
-./render-all.sh
+./render-all.py "${workdir}" "${template_path}"
 echo "Copying resources..."
 ./copy-resources.sh
 echo "Exporting to ${export_path}..."
-rsync -r ${script_path}/output/* ${export_path} --info=progress2
+rsync -r "${workdir}/output/*" "${export_path}" --info=progress2
